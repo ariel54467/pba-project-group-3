@@ -67,4 +67,12 @@ The Arena documentation describes randomized model battles, and contemporaneous 
 
 ## Results
 
-The causal effect has not yet been estimated. This repository currently contains the proposal and reproducible data-preparation code; results will be added after the design is finalized.
+The Milestone 4 analysis compares the same model pair within the same calendar week. The estimated left-position effect is -0.17 percentage points, with a 95% confidence interval from -1.27 to 0.93 percentage points. This estimate is small and does not show a clear left-position advantage in the retained 2023 sample.
+
+Run the analysis from the project root with:
+
+```r
+Rscript analysis_milestone4.R
+```
+
+The script writes the headline estimate table and the Milestone 4 PDF to `outputs/milestone4/`. Generated output files remain excluded from Git; the analysis script is the reproducible source that should be committed.
