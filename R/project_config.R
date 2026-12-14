@@ -1,5 +1,5 @@
 # Run from the project root: Rscript scripts/prepare_arena.R
-# Install the only required package once: install.packages("arrow")
+# Full workflow: install.packages(c("arrow", "fixest"))
 # Nothing in this project stages, commits, pushes, scrapes, or collects new votes.
 
 project_config <- list(
@@ -25,15 +25,16 @@ project_config <- list(
   outcome = "focal_win: 1 for a sole focal-model win; 0 for a loss or either tie category.",
   treatment = "focal_left: 1 when the focal model is model_a; 0 when it is model_b.",
   estimand = paste(
-    "Average change in the probability of a focal-model sole win when its",
-    "position is switched from right to left (and its opponent switches left to right),",
-    "for model pairs and periods with both orientations in the retained sample."
+    "The left-minus-right difference in focal sole-win probability within model pairs",
+    "and weeks that have both orientations. Each group contributes in proportion to",
+    "its left count times its right count divided by its total count.",
+    "A causal interpretation requires the assumptions below."
   ),
   proposed_method = paste(
-    "Use one row per battle; compare left/right focal win rates within unordered",
-    "model-pair and calendar-week strata. For estimation, prespecify a linear",
-    "probability model with pair and week fixed effects and uncertainty clustered",
-    "by anonymized judge; check repeated-prompt dependence as a sensitivity analysis.",
+    "Fit a linear probability model with model-pair-by-week fixed effects,",
+    "one row per battle and standard errors clustered by anonymized judge group.",
+    "Sensitivity checks vary prompt handling, clustering, minimum counts,",
+    "time periods, focal-model definition and calendar granularity.",
     "Do not control for answer length/formatting in the primary position model",
     "because answers are generated after assignment. Retain all tie votes."
   ),
@@ -49,27 +50,31 @@ project_config <- list(
   # They are deliberately not inferred from a balanced sample or a small p-value.
   historical_assignment_verified = FALSE,
   historical_assignment_notes = paste(
-    "The 2023 LMSYS blog describes randomized model battles. FastChat snapshot",
-    "78fa7b4 (2023-06-24), add_text, samples ordered model pairs with equal weights",
-    "for (a,b) and (b,a); its UI labels state 0 as left/Model A and state 1 as right/Model B.",
-    "Establish deployed versions during April-June 2023 and verify export orientation.",
-    "A repository snapshot alone",
-    "does not establish the deployed assignment mechanism for every observation."
+    "FastChat on April 25 (48e0eee) and June 9 (edde0ff) sampled without replacement",
+    "using unequal weights. Pair orientations could have different probabilities.",
+    "June 10 (833d650) introduced symmetric weights for each ordered pair and its reverse.",
+    "June 24 (78fa7b4) maps left votes to model_a and right votes to model_b.",
+    "Deployment dates and the complete release pipeline remain unverified. See README for sources."
   ),
-  novelty_review_complete = FALSE,
+  novelty_review_complete = TRUE,
   novelty_notes = paste(
-    "Zheng et al. (2023), section 3.3, studies position bias of LLM judges using",
-    "MT-Bench. The proposed question concerns human votes in the released Arena",
-    "data. This is a candidate distinction, not a verified novelty claim; review",
-    "the full original study, appendices, and accompanying analysis before committing."
+    "Zheng et al. (2023), section 3.3 and appendix D.1, study order bias in LLM judges.",
+    "Arena also reports position bias in later Battles in Direct votes.",
+    "Our contribution is a within-pair, within-week analysis of recorded 2023 human votes.",
+    "We make no claim of priority. See the literature links in README."
   ),
-  selection_assumptions_reviewed = FALSE,
-  selection_notes = "Assess voting/release/single-turn selection and the limited target population.",
+  selection_assumptions_reviewed = TRUE,
+  selection_notes = paste(
+    "Position could affect whether people vote or continue chatting. Release filters and",
+    "removal of repeated IDs can also select battles. Non-voters and device layout are",
+    "unobserved. Limit inference to recorded, eligible battles with overlap. The analysis",
+    "cannot establish the absence of selection bias."
+  ),
   sharing_review_complete = FALSE,
   sharing_notes = paste(
-    "Default to sharing code only. Generated data remain ignored by Git.",
-    "Review attribution, noncommercial restrictions, model terms, and privacy",
-    "before distributing even the derived subset."
+    "Keep the course repository public with student IDs. Share code and aggregate results.",
+    "Review historical copies of the Parquet file and applicable attribution, license,",
+    "privacy and model terms before redistributing any individual records."
   ),
   source_url = "https://huggingface.co/datasets/lmsys/chatbot_arena_conversations",
   source_paper = "https://arxiv.org/html/2306.05685v4",
@@ -79,7 +84,7 @@ project_config <- list(
     "78fa7b4e5663b616b37ac5af1d92e4586f3dbcd8/",
     "fastchat/serve/gradio_block_arena_anony.py"
   ),
-  source_checked_date = "2026-10-25",
+  source_checked_date = "2026-12-14",
   source_attribution = paste(
     "LMSYS; Zheng et al. (2023), Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena.",
     "Prompts: CC-BY-4.0. Model outputs: CC-BY-NC-4.0, per the dataset card."

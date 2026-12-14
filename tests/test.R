@@ -66,3 +66,88 @@ stopifnot(identical(row_missing(structured), c(TRUE, FALSE)))
 orientation <- orientation_table(rbind(original, swapped), "model_pair")
 stopifnot(orientation$left == 1L, orientation$right == 1L, orientation$both_orientations)
 message("All synthetic preparation and position-coding checks passed.")
+
+source(file.path(root, "R", "arena_analysis.R"), encoding = "UTF-8")
+if (!requireNamespace("fixest", quietly = TRUE)) stop('Install "fixest" to run regression checks.')
+
+expect_error <- function(expr, pattern) {
+  message <- tryCatch({ force(expr); "" }, error = conditionMessage)
+  stopifnot(grepl(pattern, message, fixed = TRUE))
+}
+
+# Two weeks with 50 observations per side each and a known difference of 40 pp.
+weeks <- rep(c("2023-05-01", "2023-06-12"), each = 100)
+toy <- data.frame(
+  focal_left = rep(0:1, each = 50, times = 2),
+  focal_win = rep(c(rep(1:0, c(10, 40)), rep(1:0, c(30, 20))), 2),
+  is_tie = 0L, model_pair = "alpha vs beta", date_utc = weeks, week_utc = weeks,
+  judge_group = 1:200, prompt_group = c(1:199, 1)
+)
+validate_battles(toy)
+expect_error(validate_battles(toy[0, ]), "nonempty")
+expect_error(validate_battles(subset(toy, select = -judge_group)), "Missing analysis fields")
+expect_error(validate_battles(transform(toy, judge_group = NA)), "judge_group")
+expect_error(validate_battles(transform(toy, is_tie = 1)), "Invalid binary")
+expect_error(validate_battles(transform(toy, focal_left = 2)), "Invalid binary")
+expect_error(validate_battles(transform(toy, date_utc = "2023-05-04")), "UTC week")
+expect_error(overlap_sample(toy, minimum = 51), "both sides")
+expect_error(overlap_sample(subset(toy, focal_left == 1)), "both sides")
+one_sided <- transform(toy[1, ], model_pair = "alpha vs gamma")
+mixed <- rbind(toy, one_sided)
+both <- overlap_sample(mixed)
+stopifnot(nrow(both) == 200L)
+expect_error(fit_position(transform(both, judge_group = 1)), "two judge")
+expect_error(fit_position(transform(both, focal_win = 0)), "No variation")
+m <- fit_position(both)
+estimate <- position_result(m, both, "Main")
+checks <- sensitivity_results(toy, both, estimate, 20L)
+stopifnot(abs(estimate$estimate_percentage_points - 40) < 1e-8,
+          estimate$observations == 200, estimate$judge_groups == 200,
+          estimate$ci_lower_percentage_points > 0,
+          estimate$ci_lower_percentage_points < 40, estimate$ci_upper_percentage_points > 40,
+          nrow(checks) == 12L, all(checks$status == "Estimated"),
+          checks["first", "observations"] == 199L,
+          checks["unique_only", "observations"] == 198L,
+          checks["early", "observations"] == 100L, checks["late", "observations"] == 100L,
+          abs(checks["reverse", "estimate_percentage_points"] - 40) < 1e-8)
+sparse <- suppressWarnings(sensitivity_results(toy, both, estimate, 51L))
+stopifnot(is.na(sparse["dense", "estimate_percentage_points"]),
+          grepl("both sides", sparse["dense", "status"]),
+          sparse["main", "observations"] == 200)
+stopifnot(grepl("higher", position_summary(40, 32, 48)),
+          grepl("favors the left", position_summary(40, 32, 48)),
+          grepl("lower", position_summary(-20, -30, -10)),
+          grepl("favors the right", position_summary(-20, -30, -10)),
+          grepl("rounds to zero", position_summary(0, -1, 1)),
+          grepl("includes zero", position_summary(-0.1, -1, 0)))
+
+# Run the real scripts in a disposable checkout. Never touch project outputs.
+scratch <- tempfile("arena test ")
+for (folder in c("R", "scripts", "data/processed", "data/shared")) {
+  dir.create(file.path(scratch, folder), recursive = TRUE)
+}
+files <- c("scripts/plot_milestone3.R", "scripts/analysis_milestone4.R", "data/shared/milestone3_figure_counts.csv",
+           "R/arena_helpers.R", "R/arena_analysis.R", "R/report_layout.R", "R/project_config.R")
+stopifnot(all(file.copy(file.path(root, files), file.path(scratch, files))))
+run_script <- function(script, ...) {
+  args <- shQuote(c(file.path(scratch, "scripts", script), ...))
+  log <- system2(file.path(R.home("bin"), "Rscript"), args, stdout = TRUE, stderr = TRUE)
+  if (!is.null(attr(log, "status"))) stop(paste(log, collapse = "\n"))
+}
+aggregate_path <- file.path(scratch, "data", "shared", "milestone3_figure_counts.csv")
+before <- tools::md5sum(aggregate_path)
+run_script("plot_milestone3.R")
+stopifnot(file.exists(file.path(scratch, "outputs", "milestone3.pdf")))
+custom <- file.path(scratch, "custom.csv")
+write.csv(toy, custom, row.names = FALSE)
+run_script("plot_milestone3.R", custom, file.path(scratch, "custom.pdf"))
+stopifnot(identical(before, tools::md5sum(aggregate_path)), file.exists(file.path(scratch, "custom.pdf")))
+saveRDS(toy, file.path(scratch, "data", "processed", "arena_analysis.rds"))
+run_script("plot_milestone3.R", "--refresh-counts")
+stopifnot(sum(subset(read.csv(aggregate_path), figure == "vote")$n) == nrow(toy))
+run_script("analysis_milestone4.R")
+out <- file.path(scratch, "outputs", "milestone4")
+stopifnot(file.exists(file.path(out, "PBA_Group_3_Milestone_4.pdf")),
+          abs(read.csv(file.path(out, "milestone4_estimates.csv"))$estimate_percentage_points - 40) < 1e-8,
+          nrow(read.csv(file.path(out, "milestone4_sensitivity.csv"))) == 12L)
+message("Regression, sensitivity, report and count protection checks passed.")

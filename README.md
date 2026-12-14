@@ -5,74 +5,79 @@ Programming for Business Analytics · National Tsing Hua University
 ## Team Members
 
 - Ariel Arella Sugandik 何玉屏 / 112006269
-- Malvin Julius 陳金富/112006270
-- William Tanujaya 陳德偉/112006402
-- Jonathan Neville 曹德榮/113006440
-- Roderick Rudiyanto 李偉權/112006462
+- Malvin Julius 陳金富 / 112006270
+- William Tanujaya 陳德偉 / 112006402
+- Jonathan Neville 曹德榮 / 113006440
+- Roderick Rudiyanto 李偉權 / 112006462
 
 ## Topic
 
 Does Screen Position Affect Human Preference in Chatbot Arena?
 
-## Overview
+## Question and result
 
-This project studies whether the position of an AI response affects how users evaluate it. Chatbot Arena displayed two anonymous model responses side by side and asked users to vote for Model A, Model B, a tie, or “both are bad.”
+Among recorded anonymous English single-turn Chatbot Arena battles, does placing a model on the left increase its probability of winning outright? We hypothesized a left advantage because English readers typically start on the left. The dataset does not record where people looked.
 
-**Research question:** _Among recorded anonymous English single-turn Chatbot Arena comparisons, does displaying a model's response on the left rather than the right increase its probability of being selected as the sole winner?_
+The focal model won **34.74%** on the left and **34.04%** on the right. The pooled gap was **+0.69 percentage points** using unrounded rates. Comparing the same matchup within the same UTC week gives **-0.17 percentage points** (judge-clustered SE 0.56, 95% CI -1.27 to +0.93, p = 0.760). These votes provide no clear evidence of a left advantage. Small differences in either direction remain plausible.
 
-This is a causal question. We hypothesize that the left response has an advantage because English readers normally begin scanning on the left, which may make that response an anchor for the comparison. The complete Milestone 2 proposal is available in [proposal.md](proposal.md).
+## Reproduce the project
 
-## Data
-
-We use the [Chatbot Arena Conversations dataset](https://huggingface.co/datasets/lmsys/chatbot_arena_conversations) released by LMSYS. The original data contain 33,000 pairwise comparisons collected from April through June 2023. After restricting the sample to valid anonymous, English, single-turn comparisons and removing repeated question IDs, the analysis sample contains 25,878 battles from April 24 through June 26, 2023 (UTC).
-
-The unit of observation is one completed battle with one recorded human vote. The cleaned sample covers 20 models, 190 unordered model pairs, and 10,684 anonymized judge groups. Tie votes remain in the analysis.
-
-To reproduce our analysis, set up the data as follows.
-
-**1. Download the dataset.** From the link above, download `train-00000-of-00001-cced8514c7ed782a.parquet`, rename it `arena.parquet`, and place it in `data/raw/`. The raw dataset is intentionally excluded from Git.
-
-**2. Install the `arrow` package**, which is required to read Parquet files:
+1. Obtain the train Parquet file from [LMSYS Chatbot Arena Conversations](https://huggingface.co/datasets/lmsys/chatbot_arena_conversations) after accepting the dataset conditions. Save it as `data/raw/arena.parquet`, creating the folders as needed. The reviewed download was `train-00000-of-00001-cced8514c7ed782a.parquet` (MD5 `4f4eab82c1cfa06827c47704b5499252`).
+2. In R, install the two dependencies. Tested with R 4.5.2, arrow 25.0.1 and fixest 0.14.2. Each analysis run records its session information locally.
 
 ```r
-install.packages("arrow")
+install.packages(c("arrow", "fixest"))
 ```
 
-**3. Prepare and audit the data.** From the project root, run:
+3. From the project root in a terminal, run the following commands. Regeneration replaces local outputs.
 
-```r
-Rscript scripts/prepare_arena.R
+```sh
 Rscript tests/test.R
+Rscript scripts/prepare_arena.R
+Rscript scripts/plot_milestone3.R
+Rscript scripts/analysis_milestone4.R
 ```
 
-The preparation script creates a local analysis file, codebooks, a cleaning-flow report, missingness checks, and model-pair orientation diagnostics. Generated data and reports are excluded from Git.
+| Script or file | Purpose |
+| --- | --- |
+| [tests/test.R](tests/test.R) | Synthetic preparation, regression and report checks without the dataset |
+| [R/project_config.R](R/project_config.R) and [R/arena_helpers.R](R/arena_helpers.R) | Paths, design notes, cleaning, variable construction and codebooks |
+| [scripts/prepare_arena.R](scripts/prepare_arena.R) | Write prepared files to `data/processed/` and diagnostics to `outputs/precommit/` |
+| [plot_milestone3.R](scripts/plot_milestone3.R) | Build `outputs/milestone3.pdf` from prepared data or the [shared counts](data/shared/milestone3_figure_counts.csv). See the [figure codebook](data/shared/milestone3_codebook.md). |
+| [R/arena_analysis.R](R/arena_analysis.R) and [analysis_milestone4.R](scripts/analysis_milestone4.R) | Fit the models and write a one-page PDF, estimates, sensitivity CSV, saved model and session details to `outputs/milestone4/` |
+| [R/report_layout.R](R/report_layout.R) | Shared PDF layout, attribution and course student IDs |
 
-## Key Variables and Method
+The two analyses read `data/processed/arena_analysis.rds`. If you need a spreadsheet copy, run `Rscript scripts/prepare_arena.R --export-csv`. This also exports the vote counts, prompt balance and file sizes shown in `outputs/precommit/precommit_report.md`. Optional CSVs are snapshots and only refresh with this flag.
 
-The treatment, `focal_left`, equals 1 when the alphabetically defined focal model occupies the Model A/left position and 0 when it occupies the Model B/right position. Defining the focal model independently of position and outcome prevents the treatment coding from depending on the vote.
+The default preparation run reports pending items. With `--strict`, it returns exit code 2 if any item is marked REVIEW or FAIL. Review the details in `outputs/precommit/checklist.csv`. The historical deployment, data-sharing conditions and available Git history require separate review.
 
-The outcome, `focal_win`, equals 1 when the focal model is the sole winner and 0 when the opponent wins or the vote is either type of tie. Ties are retained because position could affect whether a user selects a tie.
+## Sample and model
 
-The primary comparison is between the same focal model and opponent during the same calendar week, with the focal model appearing on different sides. The planned model includes model-pair and calendar-week controls, with uncertainty clustered by anonymized judge. Repeated prompts and sparse model-pair/week groups will be examined in sensitivity analyses.
+The [LMSYS release](https://huggingface.co/datasets/lmsys/chatbot_arena_conversations) contains 33,000 recorded votes. We removed 39 rows with repeated question IDs because votes or turns can differ for the same ID. Keeping an arbitrary occurrence could select a particular outcome. The English language filter removed 3,788 more rows, the single-turn rule removed 3,261 and the valid-exchange check removed 34. The English tag is machine-generated.
 
-The Arena documentation describes randomized model battles, and contemporaneous FastChat code sampled both orientations of each model pair symmetrically. A final causal interpretation requires verifying that this assignment procedure governed the full data-collection period and that the released Model A/Model B fields preserve the left/right interface mapping.
+The 25,878 retained battles span April 24 to June 26, 2023 (UTC), 20 models, 190 pairs and 10,684 anonymized judge groups. A judge group may cover more than one person. We retain all 7,592 ties, including both-bad votes, since placement might affect whether a vote is decisive.
 
-## Project Files
+- **Focal model.** Choose the first model in bytewise alphabetical order independently of the vote and position.
+- **Position.** `focal_left` equals 1 for Model A (left) and 0 for Model B (right).
+- **Outcome.** `focal_win` equals 1 for a sole focal win and 0 for an opponent win or either tie category.
+- **Regression.** Fit a linear probability model with a separate fixed effect for each model pair within each Monday-based UTC week. Cluster standard errors by judge group. Answer length and formatting are generated after assignment and excluded from the primary controls.
 
-- `proposal.md`: Milestone 2 proposal
-- `R/project_config.R`: research question, assumptions, paths, and audit settings
-- `R/arena_helpers.R`: cleaning, feature construction, and codebook functions
-- `scripts/prepare_arena.R`: reproducible preparation and pre-commit audit
-- `tests/test.R`: synthetic tests for cleaning, tie handling, and position coding
+Of 1,160 pair-week groups, 968 contain both orientations. Excluding the other 331 battles leaves **25,547 votes from 10,556 judge groups**. The coefficient averages within-group left-minus-right differences with weights proportional to `left_count * right_count / total_count`. Larger and more balanced groups receive more weight.
 
-## Results
+## Sensitivity and interpretation
 
-The Milestone 4 analysis compares the same model pair within the same calendar week. The estimated left-position effect is -0.17 percentage points, with a 95% confidence interval from -1.27 to 0.93 percentage points. This estimate is small and does not show a clear left-position advantage in the retained 2023 sample.
+The unadjusted gap in the regression sample is +0.60 percentage points. Controlling for the model pair alone changes it to -0.29. Much of the pooled difference reflects which models faced each other.
 
-Run the analysis from the project root with:
+[The analysis script](scripts/analysis_milestone4.R) writes `milestone4_sensitivity.csv` with the main result, three comparisons and eight exploratory checks. The checks use two-way clustering by judge and prompt, keep only the first occurrence of each prompt, exclude all repeated prompts, require 20 battles per side, compare within days, reverse the focal choice and examine two calendar periods. Prompt groups preserve case and normalize whitespace. Overlap is checked again after filtering. All eight intervals include zero. Requiring 20 battles per side gives +0.60 points (95% CI -0.85 to +2.05). This restriction changes the sample.
 
-```r
-Rscript analysis_milestone4.R
-```
+### Assignment and selection
 
-The script writes the headline estimate table and the Milestone 4 PDF to `outputs/milestone4/`. Generated output files remain excluded from Git; the analysis script is the reproducible source that should be committed.
+[LMSYS described randomized battles](https://www.lmsys.org/blog/2023-05-03-arena/). The [April 25](https://github.com/lm-sys/FastChat/blob/48e0eeec3f80008d8ef4f2c9393358a2e0378eaf/fastchat/serve/gradio_block_arena_anony.py#L139-L145) and [June 9](https://github.com/lm-sys/FastChat/blob/edde0ffe80bc5172f980ee840b7138762b8e0940/fastchat/serve/gradio_block_arena_anony.py#L165-L209) FastChat snapshots use weighted draws without replacement. The two orders of a pair could have unequal probabilities. [June 10 code](https://github.com/lm-sys/FastChat/blob/833d65032a715240a3978f4a8f08e7a496c83cb1/fastchat/serve/gradio_block_arena_anony.py#L205-L230) gives both orders equal weights. The [June 24 cleaner](https://github.com/lm-sys/FastChat/blob/78fa7b4e5663b616b37ac5af1d92e4586f3dbcd8/fastchat/serve/monitor/clean_battle_data.py#L82-L85) maps left and right votes to Model A and B. The deployment schedule and complete export process remain unverified. The timing checks compare weeks before June 5 and from June 12 onward, omitting the week of the code change.
+
+A causal reading requires assignment independent of potential votes within each pair-week and a correct mapping of slots. Unequal odds alone do not rule this out. Position may influence whether someone votes or continues chatting. Release and duplicate filters may also select battles. Non-voters, actual device layout and attention are unobserved. The estimate describes recorded votes and cannot isolate a purely visual effect from labels, timing or rendering.
+
+[Zheng et al. (2023), section 3.3 and appendix D.1](https://arxiv.org/html/2306.05685v4) study position bias in automated judges. [Arena later reported position bias](https://arena.ai/company/leaderboard-changelog) for Battles in Direct. Our analysis focuses on human votes in the 2023 release and makes no priority claim.
+
+## Public course repository
+
+The repository is public and includes the required student IDs. Share code and aggregate results. Keep conversation text and individual records out of new commits. The dataset card lists CC BY 4.0 for prompts and CC BY-NC 4.0 for model outputs, with additional model-specific terms. Follow the source access conditions. The audit checks the current index and available history separately because ignoring a path does not remove earlier copies.

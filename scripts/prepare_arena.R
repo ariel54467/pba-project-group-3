@@ -1,6 +1,7 @@
 # Usage (from any working directory):
 #   Rscript path/to/scripts/prepare_arena.R
-#   Rscript path/to/scripts/prepare_arena.R --strict
+#   Rscript path/to/scripts/prepare_arena.R [--strict] [--export-csv]
+# --export-csv also writes the prepared data and summary tables as separate CSVs.
 # --strict returns exit status 2 if any checklist item needs review or fails.
 # This prepares and audits data; it does not estimate or claim a causal effect.
 
@@ -12,7 +13,10 @@ source(file.path(project_root, "R", "project_config.R"), encoding = "UTF-8")
 source(file.path(project_root, "R", "arena_helpers.R"), encoding = "UTF-8")
 cfg <- project_config
 args <- commandArgs(trailingOnly = TRUE)
-if (length(setdiff(args, "--strict"))) stop("Only --strict is supported; edit R/project_config.R for settings.", call. = FALSE)
+if (length(setdiff(args, c("--strict", "--export-csv")))) {
+  stop("Usage: Rscript scripts/prepare_arena.R [--strict] [--export-csv]", call. = FALSE)
+}
+export_csv <- "--export-csv" %in% args
 if (!requireNamespace("arrow", quietly = TRUE)) {
   stop('Install the Parquet reader first: install.packages("arrow")', call. = FALSE)
 }
@@ -28,7 +32,7 @@ raw <- arrow::read_parquet(raw_path, as_data_frame = TRUE)
 message("Checking conversations and extracting features from ", nrow(raw), " comparisons...")
 prepared <- prepare_arena(raw)
 arena <- prepared$data
-write_csv(arena, file.path(processed_dir, "arena_analysis.csv"))
+if (export_csv) write_csv(arena, file.path(processed_dir, "arena_analysis.csv"))
 saveRDS(arena, file.path(processed_dir, "arena_analysis.rds"), compress = "xz")
 write_csv(prepared$flow, file.path(report_dir, "cleaning_flow.csv"))
 
@@ -45,7 +49,7 @@ writeLines(c("# Raw Arena codebook", "", markdown_table(raw_codebook(raw)), "", 
 writeLines(c("# Prepared Arena codebook", "",
              "One row is one retained battle. No conversation text or original user/question IDs are exported.",
              "Integer group codes can change if the source file changes; do not join codes across releases.",
-             "The CSV and RDS contain the same variables. Missing a_win_decisive on ties is intentional.", "",
+             "The RDS is the analysis input. Use --export-csv for a CSV copy. Missing a_win_decisive on ties is intentional.", "",
              markdown_table(processed_codebook(arena)), "", provenance),
            file.path(processed_dir, "codebook.md"), useBytes = TRUE)
 
@@ -60,7 +64,7 @@ raw_missing$missing_fraction <- raw_missing$missing_rows / nrow(raw)
 write_csv(raw_missing, file.path(report_dir, "raw_missingness.csv"))
 vote_counts <- as.data.frame(table(arena$winner), stringsAsFactors = FALSE)
 names(vote_counts) <- c("vote", "n")
-write_csv(vote_counts, file.path(report_dir, "vote_counts.csv"))
+if (export_csv) write_csv(vote_counts, file.path(report_dir, "vote_counts.csv"))
 
 pair_counts <- orientation_table(arena, "model_pair")
 pair_week_counts <- orientation_table(arena, c("model_pair", "week_utc"))
@@ -84,7 +88,7 @@ balance <- data.frame(
   variable = "log1p(prompt_words)", n_left = length(left_prompt), n_right = length(right_prompt),
   mean_left = mean(left_prompt), mean_right = mean(right_prompt), standardized_difference = smd
 )
-write_csv(balance, file.path(report_dir, "prompt_balance.csv"))
+if (export_csv) write_csv(balance, file.path(report_dir, "prompt_balance.csv"))
 
 checks <- data.frame(check = character(), status = character(), detail = character())
 add_check <- function(check, status, detail) {
@@ -123,7 +127,7 @@ add_check("New data collection or LLM coding", "N/A",
 data_paths <- c(raw_path, list.files(processed_dir, full.names = TRUE))
 sizes <- data.frame(file = basename(data_paths), bytes = file.info(data_paths)$size)
 sizes$megabytes <- round(sizes$bytes / 1e6, 3)
-write_csv(sizes, file.path(report_dir, "data_file_sizes.csv"))
+if (export_csv) write_csv(sizes, file.path(report_dir, "data_file_sizes.csv"))
 add_check("Data files below 100 MB", pass_fail(all(sizes$bytes < cfg$max_file_bytes)),
           paste("Largest data-directory file:", max(sizes$megabytes), "MB; raw data should still be excluded."))
 
@@ -137,6 +141,14 @@ if (nzchar(Sys.which("git"))) {
               if (length(tracked_raw)) paste("Already tracked:", paste(tracked_raw, collapse = ", "),
                                             "- .gitignore does not change existing tracking; index left untouched.")
               else "No files under data/raw/ are tracked.")
+    # The current index alone cannot detect an earlier release of the file.
+    history <- suppressWarnings(system2("git", c("-C", shQuote(project_root), "log", "--all",
+      "-1", "--format=%h", "--", shQuote(cfg$raw_file)), stdout = TRUE, stderr = TRUE))
+    inspected <- is.null(attr(history, "status"))
+    add_check("Raw source path in local Git history", review_flag(inspected && !length(history)),
+              if (!inspected) "Could not inspect local Git history."
+              else if (length(history)) "Source path found in local history. Review historical distribution."
+              else "No changes to this path found in available local history.")
     tracked_paths <- file.path(project_root, tracked)
     tracked_sizes <- file.info(tracked_paths)$size
     too_large <- tracked[!is.na(tracked_sizes) & tracked_sizes >= cfg$max_file_bytes]
@@ -147,23 +159,24 @@ if (nzchar(Sys.which("git"))) {
 
 write_csv(checks, file.path(report_dir, "checklist.csv"))
 writeLines(c(
-  "# Research question and causal design candidate", "", cfg$question,
+  "# Research question and analysis design", "", cfg$question,
   "", paste("Type:", cfg$question_type), "", cfg$comparison,
   "", cfg$outcome, "", cfg$treatment, "", paste("Estimand:", cfg$estimand),
-  "", paste("Planned method:", cfg$proposed_method),
+  "", paste("Method:", cfg$proposed_method),
   "", paste("Identification assumptions:", cfg$identification),
   "", paste("Historical evidence:", cfg$historical_assignment_notes),
   "", paste("Historical code:", cfg$historical_code),
   "", paste("Assignment source:", cfg$assignment_source),
+  "", paste("Selection review:", cfg$selection_notes),
   "", paste("Novelty review:", cfg$novelty_notes),
   "", "## Interpretation limits", "",
-  "This is a design candidate, not a completed causal analysis or a preregistration.",
+  "The fitted regression measures a conditional association. A causal interpretation remains unverified.",
   "A/B assignment may combine location, label, rendering, and response timing; it does not isolate a pure visual-left effect.",
   "The English tag is source-generated. Votes, release filters, repeated-ID removal, and single-turn eligibility can select the sample.",
   "Dropping ties would condition on an outcome that position might affect, so ties remain in the primary binary sole-win outcome.",
   "The positive rate is conditional on observed votes, not all platform visits. No non-voter outcomes are available.",
   "Length/formatting features remain available for exploratory association, but are not the causal treatment or primary controls.",
-  "Decide the final target population, overlap policy, and model before estimating the position effect.",
+  "Run Rscript scripts/analysis_milestone4.R for the main regression and exploratory sensitivity checks.",
   "", provenance
 ), file.path(report_dir, "research_plan.md"), useBytes = TRUE)
 
