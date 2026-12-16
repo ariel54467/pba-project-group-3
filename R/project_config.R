@@ -1,5 +1,5 @@
 # Run from the project root: Rscript scripts/prepare_arena.R
-# Full workflow: install.packages(c("arrow", "fixest"))
+# Full workflow: install.packages(c("arrow", "fixest", "commonmark"))
 # Nothing in this project stages, commits, pushes, scrapes, or collects new votes.
 
 project_config <- list(
@@ -53,8 +53,9 @@ project_config <- list(
     "FastChat on April 25 (48e0eee) and June 9 (edde0ff) sampled without replacement",
     "using unequal weights. Pair orientations could have different probabilities.",
     "June 10 (833d650) introduced symmetric weights for each ordered pair and its reverse.",
-    "June 24 (78fa7b4) maps left votes to model_a and right votes to model_b.",
-    "Deployment dates and the complete release pipeline remain unverified. See README for sources."
+    "The July 18 release scripts (ff9d8d2) preserve A/B order and map left/right votes to model_a/model_b.",
+    "The first recorded Guanaco vote falls on the same date as the June 10 code change.",
+    "This supports the timeline but cannot verify deployment for every comparison. See README for sources."
   ),
   novelty_review_complete = TRUE,
   novelty_notes = paste(
@@ -70,19 +71,26 @@ project_config <- list(
     "unobserved. Limit inference to recorded, eligible battles with overlap. The analysis",
     "cannot establish the absence of selection bias."
   ),
-  sharing_review_complete = FALSE,
+  # Scope: the public course materials, not permission to redistribute raw records.
+  sharing_review_complete = TRUE,
   sharing_notes = paste(
-    "Keep the course repository public with student IDs. Share code and aggregate results.",
-    "Review historical copies of the Parquet file and applicable attribution, license,",
-    "privacy and model terms before redistributing any individual records."
+    "The public course submission includes code, documentation, student IDs and ten aggregate counts.",
+    "Prompts have CC BY 4.0 terms and model outputs have CC BY-NC 4.0 terms.",
+    "Direct outputs are also subject to model-specific terms. Obtain the source through LMSYS,",
+    "keep all individual records local and never attempt re-identification.",
+    "This review covers aggregate sharing only."
   ),
   source_url = "https://huggingface.co/datasets/lmsys/chatbot_arena_conversations",
   source_paper = "https://arxiv.org/html/2306.05685v4",
   assignment_source = "https://www.lmsys.org/blog/2023-05-03-arena/",
   historical_code = paste0(
     "https://github.com/lm-sys/FastChat/blob/",
-    "78fa7b4e5663b616b37ac5af1d92e4586f3dbcd8/",
-    "fastchat/serve/gradio_block_arena_anony.py"
+    "833d65032a715240a3978f4a8f08e7a496c83cb1/",
+    "fastchat/serve/gradio_block_arena_anony.py#L165-L230"
+  ),
+  release_code = paste0(
+    "https://github.com/lm-sys/FastChat/commit/",
+    "ff9d8d2dddfe43f835d33b4523eda6173f1fd815"
   ),
   source_checked_date = "2026-12-14",
   source_attribution = paste(

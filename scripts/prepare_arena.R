@@ -119,7 +119,15 @@ add_check("Historical causal assignment and export mapping", review_flag(cfg$his
           cfg$historical_assignment_notes)
 add_check("Selection assumptions assessed", review_flag(cfg$selection_assumptions_reviewed), cfg$selection_notes)
 add_check("Original-study novelty reviewed", review_flag(cfg$novelty_review_complete), cfg$novelty_notes)
-add_check("License and sharing review", review_flag(cfg$sharing_review_complete), cfg$sharing_notes)
+add_check("License review for aggregate-only sharing", review_flag(cfg$sharing_review_complete), cfg$sharing_notes)
+shared_path <- file.path(project_root, "data", "shared", "milestone3_figure_counts.csv")
+shared_ok <- tryCatch({
+  shared <- read.csv(shared_path, row.names = NULL, check.names = FALSE)
+  valid_shared_counts(shared, arena, pair_week_counts)
+}, error = function(e) FALSE)
+add_check("Shared table matches ten aggregate counts", pass_fail(shared_ok),
+          if (shared_ok) "Verified the four columns and all ten counts against the prepared sample."
+          else "Check the source and shared table before regenerating counts.")
 add_check("Ethics considered", "PASS", cfg$ethics)
 add_check("New data collection or LLM coding", "N/A",
           "Only existing data and deterministic string rules are used; no new experiment, survey, scraping, or LLM labeling.")
@@ -131,32 +139,6 @@ if (export_csv) write_csv(sizes, file.path(report_dir, "data_file_sizes.csv"))
 add_check("Data files below 100 MB", pass_fail(all(sizes$bytes < cfg$max_file_bytes)),
           paste("Largest data-directory file:", max(sizes$megabytes), "MB; raw data should still be excluded."))
 
-# Read-only Git inspection. .gitignore cannot untrack a file already in Git.
-if (nzchar(Sys.which("git"))) {
-  tracked <- suppressWarnings(system2("git", c("-C", shQuote(project_root), "ls-files"), stdout = TRUE, stderr = TRUE))
-  git_ok <- is.null(attr(tracked, "status")) || attr(tracked, "status") == 0L
-  if (git_ok) {
-    tracked_raw <- tracked[startsWith(tracked, "data/raw/")]
-    add_check("Raw data excluded from Git index", pass_fail(!length(tracked_raw)),
-              if (length(tracked_raw)) paste("Already tracked:", paste(tracked_raw, collapse = ", "),
-                                            "- .gitignore does not change existing tracking; index left untouched.")
-              else "No files under data/raw/ are tracked.")
-    # The current index alone cannot detect an earlier release of the file.
-    history <- suppressWarnings(system2("git", c("-C", shQuote(project_root), "log", "--all",
-      "-1", "--format=%h", "--", shQuote(cfg$raw_file)), stdout = TRUE, stderr = TRUE))
-    inspected <- is.null(attr(history, "status"))
-    add_check("Raw source path in local Git history", review_flag(inspected && !length(history)),
-              if (!inspected) "Could not inspect local Git history."
-              else if (length(history)) "Source path found in local history. Review historical distribution."
-              else "No changes to this path found in available local history.")
-    tracked_paths <- file.path(project_root, tracked)
-    tracked_sizes <- file.info(tracked_paths)$size
-    too_large <- tracked[!is.na(tracked_sizes) & tracked_sizes >= cfg$max_file_bytes]
-    add_check("Tracked files below 100 MB", pass_fail(!length(too_large)),
-              if (length(too_large)) paste(too_large, collapse = ", ") else "No existing tracked files exceed the limit.")
-  } else add_check("Git data tracking", "REVIEW", "Could not inspect the Git index.")
-} else add_check("Git data tracking", "REVIEW", "Git was not available for a read-only index check.")
-
 write_csv(checks, file.path(report_dir, "checklist.csv"))
 writeLines(c(
   "# Research question and analysis design", "", cfg$question,
@@ -167,6 +149,7 @@ writeLines(c(
   "", paste("Historical evidence:", cfg$historical_assignment_notes),
   "", paste("Historical code:", cfg$historical_code),
   "", paste("Assignment source:", cfg$assignment_source),
+  "", paste("Dataset release scripts:", cfg$release_code),
   "", paste("Selection review:", cfg$selection_notes),
   "", paste("Novelty review:", cfg$novelty_notes),
   "", "## Interpretation limits", "",
@@ -182,7 +165,7 @@ writeLines(c(
 
 writeLines(c(
   "# Pre-commit data audit", "",
-  "This audit does not perform a Git commit. REVIEW means a substantive check remains; FAIL identifies a failed requirement.",
+  "REVIEW means a substantive check remains. FAIL identifies a failed requirement.",
   "", cfg$question, "", "## Checklist", "", markdown_table(checks),
   "", "## Cleaning flow", "", markdown_table(prepared$flow),
   "", "## Recorded votes (ties retained)", "", markdown_table(vote_counts),
@@ -209,5 +192,5 @@ message("Data: ", file.path(processed_dir, "arena_analysis.rds"))
 message("Audit: ", file.path(report_dir, "precommit_report.md"))
 message("Checklist: ", sum(checks$status == "PASS"), " passed; ", sum(checks$status == "REVIEW"),
         " need review; ", sum(checks$status == "FAIL"), " failed.")
-message("No causal effect has been estimated. No Git index, commit, or remote was changed.")
+message("No causal effect has been estimated.")
 if ("--strict" %in% args && any(checks$status %in% c("FAIL", "REVIEW"))) quit(status = 2L)

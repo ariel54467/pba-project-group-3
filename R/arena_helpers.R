@@ -188,6 +188,22 @@ orientation_table <- function(data, groups) {
   result
 }
 
+valid_shared_counts <- function(shared, arena, groups) {
+  # Reject extra columns and records, even if the displayed totals still match.
+  if (!identical(names(shared), c("figure", "category", "group", "n")) ||
+      nrow(shared) != 10L || anyNA(shared) || !is.numeric(shared$n)) return(FALSE)
+  side <- ifelse(arena$focal_left == 1L, "Left (A)", "Right (B)")
+  vote <- ifelse(arena$is_tie == 1L, "Tie",
+                 ifelse(arena$focal_win == 1L, "Focal win", "Opponent win"))
+  coverage <- ifelse(groups$both_orientations, "Both sides", "One side")
+  key <- function(figure, category, group) paste(figure, category, group, sep = "\034")
+  expected <- c(table(key("vote", vote, side)),
+                table(key("overlap", "Pair-week groups", coverage)),
+                tapply(groups$n, key("overlap", "Battles", coverage), sum))
+  keys <- with(shared, key(figure, category, group))
+  !anyDuplicated(keys) && setequal(keys, names(expected)) && all(shared$n == expected[keys])
+}
+
 column_profile <- function(data) {
   do.call(rbind, lapply(names(data), function(name) {
     x <- data[[name]]

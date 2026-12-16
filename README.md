@@ -2,6 +2,10 @@
 
 Programming for Business Analytics · National Tsing Hua University
 
+**[Read the final article · Do chatbot replies win more often on the left?](docs/article.md)**
+
+The article includes the win-rate chart, regression table, interpretation and proposed follow-up experiment. Open `docs/index.html` locally for the standalone webpage.
+
 ## Team Members
 
 - Ariel Arella Sugandik 何玉屏 / 112006269
@@ -23,10 +27,10 @@ The focal model won **34.74%** on the left and **34.04%** on the right. The pool
 ## Reproduce the project
 
 1. Obtain the train Parquet file from [LMSYS Chatbot Arena Conversations](https://huggingface.co/datasets/lmsys/chatbot_arena_conversations) after accepting the dataset conditions. Save it as `data/raw/arena.parquet`, creating the folders as needed. The reviewed download was `train-00000-of-00001-cced8514c7ed782a.parquet` (MD5 `4f4eab82c1cfa06827c47704b5499252`).
-2. In R, install the two dependencies. Tested with R 4.5.2, arrow 25.0.1 and fixest 0.14.2. Each analysis run records its session information locally.
+2. In R, install the three dependencies. Tested with R 4.5.2, arrow 25.0.1, fixest 0.14.2 and commonmark 2.0.0. Each analysis run records its session information locally.
 
 ```r
-install.packages(c("arrow", "fixest"))
+install.packages(c("arrow", "fixest", "commonmark"))
 ```
 
 3. From the project root in a terminal, run the following commands. Regeneration replaces local outputs.
@@ -36,20 +40,32 @@ Rscript tests/test.R
 Rscript scripts/prepare_arena.R
 Rscript scripts/plot_milestone3.R
 Rscript scripts/analysis_milestone4.R
+Rscript scripts/render_article.R
 ```
 
 | Script or file | Purpose |
 | --- | --- |
-| [tests/test.R](tests/test.R) | Synthetic preparation, regression and report checks without the dataset |
+| [tests/test.R](tests/test.R) | Synthetic preparation, regression, bootstrap and report checks without the dataset |
 | [R/project_config.R](R/project_config.R) and [R/arena_helpers.R](R/arena_helpers.R) | Paths, design notes, cleaning, variable construction and codebooks |
 | [scripts/prepare_arena.R](scripts/prepare_arena.R) | Write prepared files to `data/processed/` and diagnostics to `outputs/precommit/` |
 | [plot_milestone3.R](scripts/plot_milestone3.R) | Build `outputs/milestone3.pdf` from prepared data or the [shared counts](data/shared/milestone3_figure_counts.csv). See the [figure codebook](data/shared/milestone3_codebook.md). |
 | [R/arena_analysis.R](R/arena_analysis.R) and [analysis_milestone4.R](scripts/analysis_milestone4.R) | Fit the models and write a one-page PDF, estimates, sensitivity CSV, saved model and session details to `outputs/milestone4/` |
 | [R/report_layout.R](R/report_layout.R) | Shared PDF layout, attribution and course student IDs |
+| [scripts/render_article.R](scripts/render_article.R) | Generate the final [article](docs/article.md), [chart](docs/position-gap.svg) and [standalone HTML](docs/index.html) from the estimates, [text template](article/template.md), [stylesheet](article/style.css) and team list above |
+
+## Final article
+
+Edit the template or stylesheet, then regenerate the files in `docs/`. The renderer checks the aggregate counts, recalculates the four chart estimates and stops if the conclusions need review. It embeds the chart and styles in the HTML so that the page also works offline. The Markdown version uses the SVG alongside it.
+
+The article adds a judge-group bootstrap to the original regression. The [bootstrap function](R/arena_analysis.R) draws 10,556 judge groups with replacement 2,000 times (seed 4066), keeping the votes of each sampled group together. Each draw recomputes the pair-week slope from the left and right win counts. The 2.5th and 97.5th percentiles give an interval of -1.25 to +0.89 percentage points. The main table and figure retain the original judge-clustered regression intervals. The tests compare the bootstrap calculation with direct regression fits on simulated votes.
+
+Include `article/`, `docs/` and the generation script with the public project. Readers can open `docs/article.md` on GitHub. For a standalone site, the repository owner can [configure GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) to publish the chosen branch's `/docs` folder. The R scripts do not publish anything.
+
+## Data checks and optional exports
 
 The two analyses read `data/processed/arena_analysis.rds`. If you need a spreadsheet copy, run `Rscript scripts/prepare_arena.R --export-csv`. This also exports the vote counts, prompt balance and file sizes shown in `outputs/precommit/precommit_report.md`. Optional CSVs are snapshots and only refresh with this flag.
 
-The default preparation run reports pending items. With `--strict`, it returns exit code 2 if any item is marked REVIEW or FAIL. Review the details in `outputs/precommit/checklist.csv`. The historical deployment, data-sharing conditions and available Git history require separate review.
+The preparation script checks the ten shared figure counts against the prepared data. Run `Rscript scripts/prepare_arena.R --strict` and read `outputs/precommit/checklist.csv` to review the data and research checks. Exit code 2 means at least one REVIEW or FAIL remains.
 
 ## Sample and model
 
@@ -72,7 +88,11 @@ The unadjusted gap in the regression sample is +0.60 percentage points. Controll
 
 ### Assignment and selection
 
-[LMSYS described randomized battles](https://www.lmsys.org/blog/2023-05-03-arena/). The [April 25](https://github.com/lm-sys/FastChat/blob/48e0eeec3f80008d8ef4f2c9393358a2e0378eaf/fastchat/serve/gradio_block_arena_anony.py#L139-L145) and [June 9](https://github.com/lm-sys/FastChat/blob/edde0ffe80bc5172f980ee840b7138762b8e0940/fastchat/serve/gradio_block_arena_anony.py#L165-L209) FastChat snapshots use weighted draws without replacement. The two orders of a pair could have unequal probabilities. [June 10 code](https://github.com/lm-sys/FastChat/blob/833d65032a715240a3978f4a8f08e7a496c83cb1/fastchat/serve/gradio_block_arena_anony.py#L205-L230) gives both orders equal weights. The [June 24 cleaner](https://github.com/lm-sys/FastChat/blob/78fa7b4e5663b616b37ac5af1d92e4586f3dbcd8/fastchat/serve/monitor/clean_battle_data.py#L82-L85) maps left and right votes to Model A and B. The deployment schedule and complete export process remain unverified. The timing checks compare weeks before June 5 and from June 12 onward, omitting the week of the code change.
+[LMSYS described randomized battles](https://www.lmsys.org/blog/2023-05-03-arena/). The [April 25](https://github.com/lm-sys/FastChat/blob/48e0eeec3f80008d8ef4f2c9393358a2e0378eaf/fastchat/serve/gradio_block_arena_anony.py#L139-L145) and [June 9](https://github.com/lm-sys/FastChat/blob/edde0ffe80bc5172f980ee840b7138762b8e0940/fastchat/serve/gradio_block_arena_anony.py#L165-L209) FastChat snapshots use weighted draws without replacement. The two orders of a pair could have unequal probabilities. [June 10 code](https://github.com/lm-sys/FastChat/blob/833d65032a715240a3978f4a8f08e7a496c83cb1/fastchat/serve/gradio_block_arena_anony.py#L205-L230) gives both orders equal weights. The [June 24 cleaner](https://github.com/lm-sys/FastChat/blob/78fa7b4e5663b616b37ac5af1d92e4586f3dbcd8/fastchat/serve/monitor/clean_battle_data.py#L82-L85) maps left and right votes to Model A and B. The timing checks compare weeks before June 5 and from June 12 onward, omitting the week of the code change.
+
+The [July 18 release cleaner](https://github.com/lm-sys/FastChat/blob/ff9d8d2dddfe43f835d33b4523eda6173f1fd815/fastchat/serve/monitor/clean_battle_data.py#L90-L188) maps left and right votes to A and B and writes models and conversations in that order. It groups judges by IP address. The [upload script](https://github.com/lm-sys/FastChat/blob/ff9d8d2dddfe43f835d33b4523eda6173f1fd815/fastchat/serve/monitor/conv_release_scripts/upload_hf_dataset.py#L7-L9) loads the prepared records directly. These sources support the A/B interpretation for the [33,000-conversation release](https://www.lmsys.org/blog/2023-07-20-dataset/).
+
+The [June 10 change](https://github.com/lm-sys/FastChat/commit/833d65032a715240a3978f4a8f08e7a496c83cb1) also added Guanaco. In the original Parquet file, the earliest vote with `guanaco-33b` in either slot was June 10 at 13:34 UTC. That timing is consistent with a rollout that day. No deployment log establishes which code ran for every battle, and released files cannot verify every intermediate processing step.
 
 A causal reading requires assignment independent of potential votes within each pair-week and a correct mapping of slots. Unequal odds alone do not rule this out. Position may influence whether someone votes or continues chatting. Release and duplicate filters may also select battles. Non-voters, actual device layout and attention are unobserved. The estimate describes recorded votes and cannot isolate a purely visual effect from labels, timing or rendering.
 
@@ -80,4 +100,6 @@ A causal reading requires assignment independent of potential votes within each 
 
 ## Public course repository
 
-The repository is public and includes the required student IDs. Share code and aggregate results. Keep conversation text and individual records out of new commits. The dataset card lists CC BY 4.0 for prompts and CC BY-NC 4.0 for model outputs, with additional model-specific terms. Follow the source access conditions. The audit checks the current index and available history separately because ignoring a path does not remove earlier copies.
+The course requires a public repository and student IDs. The team shares code, documentation and [ten aggregate counts](data/shared/milestone3_figure_counts.csv) derived by filtering votes and counting outcomes and overlap. Keep conversation text, judge and prompt identifiers, row-level exports, fitted model files and generated working files local.
+
+**Source and terms.** [LMSYS, Chatbot Arena Conversations](https://huggingface.co/datasets/lmsys/chatbot_arena_conversations), associated with [Zheng et al. (2023)](https://arxiv.org/abs/2306.05685). The dataset card assigns [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) to user prompts and [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) to model outputs. Both licenses require attribution, a license link and notice of changes when sharing covered material. The latter restricts commercial use. Follow applicable model terms for direct outputs and never attempt to identify participants. Use the original access process for the data. This project distributes aggregate counts only as its public dataset.

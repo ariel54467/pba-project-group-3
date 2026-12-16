@@ -100,6 +100,19 @@ expect_error(fit_position(transform(both, judge_group = 1)), "two judge")
 expect_error(fit_position(transform(both, focal_win = 0)), "No variation")
 m <- fit_position(both)
 estimate <- position_result(m, both, "Main")
+# Compare the fast grouped bootstrap to actual regressions on resampled votes.
+# The same 100 judges each cast a vote in two weeks.
+twice <- transform(both, judge_group = rep(1:100, 2))
+boot <- bootstrap_position(twice, draws = 40L, seed = 713L)
+set.seed(713L)
+refits <- replicate(40L, {
+  ids <- sample.int(100L, replace = TRUE)
+  draw <- twice[c(ids, ids + 100L), ]
+  100 * unname(coef(lm(focal_win ~ focal_left + pair_period, data = draw))["focal_left"])
+})
+stopifnot(abs(boot$estimate - 40) < 1e-8,
+          max(abs(c(boot$lower, boot$upper) - quantile(refits, c(.025, .975)))) < 1e-8)
+expect_error(bootstrap_position(transform(both, judge_group = 1)), "two judge")
 checks <- sensitivity_results(toy, both, estimate, 20L)
 stopifnot(abs(estimate$estimate_percentage_points - 40) < 1e-8,
           estimate$observations == 200, estimate$judge_groups == 200,
@@ -151,3 +164,16 @@ stopifnot(file.exists(file.path(out, "PBA_Group_3_Milestone_4.pdf")),
           abs(read.csv(file.path(out, "milestone4_estimates.csv"))$estimate_percentage_points - 40) < 1e-8,
           nrow(read.csv(file.path(out, "milestone4_sensitivity.csv"))) == 12L)
 message("Regression, sensitivity, report and count protection checks passed.")
+
+# Verify the figure counts against synthetic votes.
+votes <- data.frame(focal_left = c(1, 1, 1, 0, 0, 0, 1), focal_win = c(1, 0, 0, 1, 0, 0, 1),
+                    is_tie = c(0, 0, 1, 0, 0, 1, 0), model_pair = c(rep("a vs b", 6), "a vs c"),
+                    week_utc = "2023-05-01")
+groups <- orientation_table(votes, c("model_pair", "week_utc"))
+shared <- read.csv(aggregate_path)
+shared$n <- c(2, 1, 1, 1, 1, 1, 1, 1, 6, 1)
+stopifnot(valid_shared_counts(shared, votes, groups),
+          !valid_shared_counts(transform(shared, extra = 1), votes, groups),
+          !valid_shared_counts(transform(shared, n = n + 1), votes, groups),
+          !valid_shared_counts(rbind(shared, shared[1, ]), votes, groups))
+message("Aggregate validation checks passed.")

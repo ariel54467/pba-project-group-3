@@ -1,8 +1,14 @@
-# Local source data and generated analysis files. Already tracked files remain tracked.
-/data/raw/
-/data/processed/
+# The public course project shares one aggregate table and its codebook.
+/data/*
+!/data/shared/
+/data/shared/*
+!/data/shared/milestone3_figure_counts.csv
+!/data/shared/milestone3_codebook.md
 /outputs/
-.Rhistory
+*.parquet
+*.rds
+arena_analysis.csv
 .RData
+.Rhistory
 .Ruserdata
 .Rproj.user/

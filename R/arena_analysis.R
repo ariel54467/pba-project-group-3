@@ -75,6 +75,35 @@ position_summary <- function(estimate, lower, upper) {
   paste(direction, evidence)
 }
 
+# Resample whole judge groups so a judge's votes always travel together.
+# Each draw refits the same pair-week slope using weighted counts. If a group
+# loses one orientation in a draw, it supplies no information about the slope.
+bootstrap_position <- function(x, draws = 2000L, seed = 4066L) {
+  stopifnot("pair_period" %in% names(x), draws >= 2L)
+  judge <- match(x$judge_group, unique(x$judge_group))
+  n <- max(judge)
+  if (n < 2L) stop("Need at least two judge groups.")
+  group <- as.integer(factor(x$pair_period))
+  indicators <- with(x, cbind(left = focal_left, right = 1 - focal_left,
+                              left_wins = focal_left * focal_win,
+                              right_wins = (1 - focal_left) * focal_win))
+  slope <- function(weights) {
+    totals <- rowsum(indicators * weights[judge], group, reorder = FALSE)
+    l <- totals[, "left"]
+    r <- totals[, "right"]
+    # The within-group win-rate gap has weight l * r / (l + r).
+    size <- pmax(l + r, 1)
+    den <- sum(l * r / size)
+    if (den == 0) stop("No pair-week overlap in bootstrap draw.")
+    100 * sum((r * totals[, "left_wins"] - l * totals[, "right_wins"]) / size) / den
+  }
+  set.seed(seed)
+  estimates <- replicate(draws, slope(tabulate(sample.int(n, n, replace = TRUE), nbins = n)))
+  limits <- quantile(estimates, c(.025, .975), names = FALSE)
+  list(estimate = slope(rep(1, n)), lower = limits[1], upper = limits[2],
+       draws = draws, seed = seed)
+}
+
 # The date split excludes the week of the June 10 code change. Deployment is unknown.
 sensitivity_results <- function(x, main, headline, minimum) {
   headline$status <- "Estimated"

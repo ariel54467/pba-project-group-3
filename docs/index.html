@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do chatbot replies win more often on the left? | NTHU Group 3</title>
+<style>
+:root {
+  --ink: #102d41;
+  --green: #006b60;
+  --rule: #c9dbd8;
+  --mint: #a5f0d7;
+}
+* { box-sizing: border-box }
+body { margin: 0; background: #fbfcfa; color: var(--ink); font: 18px/1.6 "Segoe UI", Arial, sans-serif }
+a { color: var(--green); text-decoration-thickness: 1px; text-underline-offset: .19em }
+a:hover { text-decoration-thickness: 2px }
+a:focus-visible { outline: 3px solid #e4964a; outline-offset: 4px }
+header { background: var(--ink); color: white; border-bottom: 5px solid #72d4ba }
+header > div, main { width: min(92%, 790px); margin: auto }
+header > div { position: relative; padding: 25px 0 34px }
+nav { display: flex; justify-content: space-between; align-items: center; padding-bottom: 17px;
+      border-bottom: 1px solid #426072; font-size: .78rem; font-weight: 650; letter-spacing: .08em }
+nav span { color: var(--mint); text-transform: uppercase }
+nav a { color: white; letter-spacing: .02em; font-size: .9rem }
+h1, h2 { font-family: Georgia, "Times New Roman", serif; text-wrap: balance }
+h1 { max-width: 620px; margin: 30px 0 16px; font-size: clamp(2.2rem, 5.4vw, 3.6rem);
+     letter-spacing: -.035em; line-height: 1.07 }
+.mark { position: absolute; top: 92px; right: 0; width: 123px }
+header p { max-width: 730px; line-height: 1.48; color: #e2eff4; margin: 0; font-size: 1.24rem }
+header strong { color: var(--mint) }
+header p:last-child { font-size: .88rem; margin-top: 18px; color: #bdd4dd }
+header em { font-style: normal }
+main { padding: 0 0 50px }
+h2 { margin: 2.25em 0 .6em; font-size: 1.94rem; line-height: 1.15; letter-spacing: -.026em }
+h2:first-child { margin-top: 1.45em }
+p { margin: 0 0 1.12em }
+li { margin-bottom: .7em }
+li::marker { color: var(--green) }
+ul { padding-left: 1.15em }
+figure { margin: 30px 0 22px; break-inside: avoid }
+figure svg { display: block; width: 100%; height: auto }
+figure .compact { display: none }
+@media screen and (max-width: 575px) {
+  figure .wide { display: none }
+  figure .compact { display: block; max-width: 420px; margin-inline: auto }
+}
+figcaption { font-size: .93rem; line-height: 1.5; color: #435d69; margin: 12px 0 }
+table { border-collapse: collapse; width: 100%; margin: 22px 0; font-size: 1.035rem;
+        font-variant-numeric: tabular-nums; break-inside: avoid }
+th, td { text-align: left; padding: 10px 15px; border-bottom: 1px solid var(--rule) }
+th { background: var(--ink); color: white }
+td:last-child, th:last-child { text-align: right }
+main > table tbody tr:first-child { color: var(--green); font-weight: 700; background: #e2f4ee }
+table + p { color: #435d69; font-size: .93rem; line-height: 1.5; margin-top: -10px }
+table + p em { font-style: normal }
+details { padding: 14px 0; border-block: 1px solid var(--rule) }
+summary { color: var(--green); font-weight: 650; cursor: pointer }
+details td:nth-child(2), details th:nth-child(2) { text-align: right }
+details td:last-child { width: 31% }
+details tr:nth-child(even) { background: #ecf5f2 }
+blockquote { margin: 26px 0; padding: 6px 0 6px 20px; border-left: 4px solid #d88237;
+             font: 1.29rem/1.48 Georgia, serif; break-inside: avoid }
+blockquote p { margin: 0 }
+footer { border-top: 1px solid var(--rule); margin-top: 3rem; padding-top: 1.5rem;
+         line-height: 1.55; font-size: .95rem }
+footer h2 { font-size: 1.5rem; margin: 0 0 .65em }
+footer ul { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 5px 20px }
+footer li { margin: 0; font-variant-numeric: tabular-nums }
+@media (max-width: 780px) {
+  header > div, main { width: 89% }
+  body { font-size: 1.05rem }
+  .mark { display: none }
+  h2 { font-size: 1.64rem; margin-top: 1.6em }
+  header p { font-size: 1.1rem }
+  nav { font-size: .67rem; gap: 10px }
+  nav a { font-size: .8rem }
+  th, td { padding: 9px 7px; font-size: .94rem }
+  footer ul { grid-template-columns: 1fr }
+  figure { margin: 1.2em -.5em }
+  figcaption { margin-inline: .5em }
+}
+@media print {
+  body { font-size: 11pt; color: black; background: white }
+  header { background: white; border-bottom: 1px solid black }
+  header *, header p:last-child { color: black }
+  header > div, main { width: 100%; padding: 0 }
+  h1 { font-size: 26pt }
+  h2 { font-size: 17pt; margin-top: 15pt; break-after: avoid }
+  .mark, nav { display: none }
+  th { color: black; background: white }
+  footer { break-inside: avoid }
+}
+</style></head><body>
+<article><header><div>
+<nav><span>Chatbot Arena &nbsp; / &nbsp; 2023</span><a href="https://github.com/ariel54467/pba-project-group-3">Project on GitHub &#8599;</a></nav>
+<svg class="mark" aria-hidden="true" viewBox="0 0 130 100">
+<path fill="#a5f0d7" d="M13 4H66Q78 4 78 16V44Q78 56 66 56H35L17 70V56H13Q1 56 1 44V16Q1 4 13 4"/>
+<path fill="#f8b16a" d="M63 32H116Q128 32 128 44V72Q128 84 116 84H112V98L94 84H63Q51 84 51 72V44Q51 32 63 32"/>
+<path stroke="#102d41" stroke-linecap="round" stroke-width="8" d="M23 27h.1 M39 27h.1 M55 27h.1 M74 59h.1 M90 59h.1 M106 59h.1"/></svg>
+<h1>Do chatbot replies win more often on the left?</h1>
+<p>Chatbot Arena voters chose between two anonymous replies. When we compared the same two models in the same week, we estimated about 2 fewer wins per 1,000 votes on the left. The difference was small and uncertain. <strong>We found no clear advantage for either side.</strong></p>
+<p><em>National Tsing Hua University · Programming for Business Analytics · Group 3</em></p>
+
+</div></header><main>
+<h2>Which reply gets your vote?</h2>
+<p>If you read English from left to right, you might read the left reply first and use it to judge the other one. We expected that first impression to favor the left. If so, screen layout could influence a model’s ranking.</p>
+<p><a href="https://arxiv.org/html/2306.05685v4">Zheng and colleagues</a> found that automated judges often favored the first of two similar answers. Here we ask whether <strong>human voters</strong> favored the left reply in real conversations. Comparing each pair of models within a week helps separate position from the strength of the opponent and changes over time.</p>
+<h2>Which votes did we count?</h2>
+<p>The <a href="https://huggingface.co/datasets/lmsys/chatbot_arena_conversations">LMSYS Chatbot Arena dataset</a> contains <strong>33,000 recorded votes</strong>. Each row represents one vote on two replies to the same prompt. We kept 25,878 anonymous, English-language, single-turn comparisons across 20 models from April 24 to June 26, 2023 (UTC). We excluded repeated question IDs and incomplete exchanges.</p>
+<p>For each pair we tracked the model whose name came first alphabetically. That rule let us pick a model without using its position or the vote. We counted only outright wins, but kept all 7,592 ties, including “both bad” votes, in the total.</p>
+<h2>A small lead in the raw numbers</h2>
+<p>The model we tracked won <strong>34.74% on the left</strong> (4,415 of 12,710 votes) and <strong>34.04% on the right</strong> (4,483 of 13,168). Using unrounded rates, the gap was +0.69 percentage points. But a model can also win more often if it faces easier opponents.</p>
+
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" class="wide" width="640" height="294" viewBox="0 0 640 294" role="img" aria-labelledby="wide-title wide-desc">
+<title id="wide-title">Difference in outright win rates, left minus right</title>
+<desc id="wide-desc">All eligible votes: +0.69 points, 95% interval -0.52 to +1.90. Matched votes: +0.60 points, 95% interval -0.61 to +1.82. Same model pair: -0.29 points, 95% interval -1.38 to +0.80. Same pair and week: -0.17 points, 95% interval -1.27 to +0.93.</desc>
+<rect width="100%" height="100%" rx="12" fill="#f0f4f3"/>
+<g font-family="Arial, sans-serif" font-size="16" fill="#102d41">
+<rect x="6" y="201" width="628" height="46" rx="6" fill="#ccece1"/>
+<text x="16" y="34" font-weight="700">Comparison</text>
+<text x="624" y="34" text-anchor="end" font-weight="700">Gap</text>
+<text x="16" y="274" font-size="14">Percentage points</text>
+<text x="210" y="34" fill="#4e626e">Favors right</text>
+<text x="546" y="34" fill="#4e626e" text-anchor="end">Favors left</text>
+<path d="M210 51 V250" stroke="#ccdad9" stroke-width="1"/>
+<path d="M294 51 V250" stroke="#ccdad9" stroke-width="1"/>
+<path d="M378 51 V250" stroke="#314f5a" stroke-width="2"/>
+<path d="M462 51 V250" stroke="#ccdad9" stroke-width="1"/>
+<path d="M546 51 V250" stroke="#ccdad9" stroke-width="1"/>
+<text x="210" y="274" text-anchor="middle">-2</text>
+<text x="294" y="274" text-anchor="middle">-1</text>
+<text x="378" y="274" text-anchor="middle">0</text>
+<text x="462" y="274" text-anchor="middle">+1</text>
+<text x="546" y="274" text-anchor="middle">+2</text>
+<text x="16" y="86" font-weight="400">All eligible votes</text>
+<text x="16" y="134" font-weight="400">Matched votes</text>
+<text x="16" y="182" font-weight="400">Same model pair</text>
+<text x="16" y="230" font-weight="700">Same pair and week</text>
+<path d="M334.71 80 H537.51 M334.71 74 v12 M537.51 74 v12" stroke="#ac481e" stroke-width="2.6"/>
+<path d="M326.46 128 H531 M326.46 122 v12 M531 122 v12" stroke="#ac481e" stroke-width="2.6"/>
+<path d="M262.15 176 H444.99 M262.15 170 v12 M444.99 170 v12" stroke="#52657c" stroke-width="2.6"/>
+<path d="M271.13 224 H456.07 M271.13 218 v12 M456.07 218 v12" stroke="#006b60" stroke-width="2.6"/>
+<circle cx="436.11" cy="80" r="6.5" fill="#ac481e" stroke="white" stroke-width="1.4"/>
+<circle cx="428.73" cy="128" r="6.5" fill="#ac481e" stroke="white" stroke-width="1.4"/>
+<circle cx="353.57" cy="176" r="6.5" fill="#52657c" stroke="white" stroke-width="1.4"/>
+<circle cx="363.6" cy="224" r="6.5" fill="#006b60" stroke="white" stroke-width="1.4"/>
+<text x="624" y="86" fill="#ac481e" text-anchor="end" font-size="18" font-weight="700">+0.69</text>
+<text x="624" y="134" fill="#ac481e" text-anchor="end" font-size="18" font-weight="700">+0.60</text>
+<text x="624" y="182" fill="#52657c" text-anchor="end" font-size="18" font-weight="700">-0.29</text>
+<text x="624" y="230" fill="#006b60" text-anchor="end" font-size="18" font-weight="700">-0.17</text>
+</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" class="compact" width="360" height="386" viewBox="0 0 360 386" role="img" aria-labelledby="compact-title compact-desc">
+<title id="compact-title">Difference in outright win rates, left minus right</title>
+<desc id="compact-desc">All eligible votes: +0.69 points, 95% interval -0.52 to +1.90. Matched votes: +0.60 points, 95% interval -0.61 to +1.82. Same model pair: -0.29 points, 95% interval -1.38 to +0.80. Same pair and week: -0.17 points, 95% interval -1.27 to +0.93.</desc>
+<rect width="100%" height="100%" rx="12" fill="#f0f4f3"/>
+<g font-family="Arial, sans-serif" font-size="16" fill="#102d41">
+<rect x="6" y="256" width="348" height="64" rx="6" fill="#ccece1"/>
+<text x="180" y="372" font-size="15" text-anchor="middle">Percentage points</text>
+<text x="28" y="29" fill="#4e626e">Favors right</text>
+<text x="332" y="29" fill="#4e626e" text-anchor="end">Favors left</text>
+<path d="M28 69 v30 M28 141 v30 M28 213 v30 M28 285 v30" stroke="#ccdad9" stroke-width="1"/>
+<path d="M104 69 v30 M104 141 v30 M104 213 v30 M104 285 v30" stroke="#ccdad9" stroke-width="1"/>
+<path d="M180 69 v30 M180 141 v30 M180 213 v30 M180 285 v30" stroke="#314f5a" stroke-width="2"/>
+<path d="M256 69 v30 M256 141 v30 M256 213 v30 M256 285 v30" stroke="#ccdad9" stroke-width="1"/>
+<path d="M332 69 v30 M332 141 v30 M332 213 v30 M332 285 v30" stroke="#ccdad9" stroke-width="1"/>
+<text x="28" y="346" text-anchor="middle">-2</text>
+<text x="104" y="346" text-anchor="middle">-1</text>
+<text x="180" y="346" text-anchor="middle">0</text>
+<text x="256" y="346" text-anchor="middle">+1</text>
+<text x="332" y="346" text-anchor="middle">+2</text>
+<text x="16" y="62" font-weight="400">All eligible votes</text>
+<text x="16" y="134" font-weight="400">Matched votes</text>
+<text x="16" y="206" font-weight="400">Same model pair</text>
+<text x="16" y="278" font-weight="700">Same pair and week</text>
+<path d="M140.83 84 H324.32 M140.83 78 v12 M324.32 78 v12" stroke="#ac481e" stroke-width="2.6"/>
+<path d="M133.37 156 H318.43 M133.37 150 v12 M318.43 150 v12" stroke="#ac481e" stroke-width="2.6"/>
+<path d="M75.18 228 H240.61 M75.18 222 v12 M240.61 222 v12" stroke="#52657c" stroke-width="2.6"/>
+<path d="M83.31 300 H250.64 M83.31 294 v12 M250.64 294 v12" stroke="#006b60" stroke-width="2.6"/>
+<circle cx="232.57" cy="84" r="6.5" fill="#ac481e" stroke="white" stroke-width="1.4"/>
+<circle cx="225.9" cy="156" r="6.5" fill="#ac481e" stroke="white" stroke-width="1.4"/>
+<circle cx="157.9" cy="228" r="6.5" fill="#52657c" stroke="white" stroke-width="1.4"/>
+<circle cx="166.97" cy="300" r="6.5" fill="#006b60" stroke="white" stroke-width="1.4"/>
+<text x="344" y="62" fill="#ac481e" text-anchor="end" font-size="18" font-weight="700">+0.69</text>
+<text x="344" y="134" fill="#ac481e" text-anchor="end" font-size="18" font-weight="700">+0.60</text>
+<text x="344" y="206" fill="#52657c" text-anchor="end" font-size="18" font-weight="700">-0.29</text>
+<text x="344" y="278" fill="#006b60" text-anchor="end" font-size="18" font-weight="700">-0.17</text>
+</g></svg>
+<figcaption>
+Figure 1. Dots show the difference in win rates. Lines show 95% confidence intervals. Zero means the two sides have the same win rate. The last three comparisons use the same 25,547 votes.
+</figcaption></figure>
+<p>We set aside 331 votes from matchups that appeared in only one order that week. The gap was still +0.60 points. Comparing the same pairs changed it to -0.29 points. Matching by week as well brought it to -0.17 points. The mix of opponents helps explain why the raw result looked different.</p>
+<h2>What does the regression tell us?</h2>
+<p>Take the week of May 8. In battles against GPT-4, GPT-3.5 Turbo appeared on the left 48 times and on the right 44 times. We compared its win rates in those two positions. The regression combines 968 such comparisons, giving more weight to groups with many votes and a more even split between sides.</p>
+<table>
+<thead>
+<tr>
+<th>Regression result</th>
+<th align="right">Estimate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Outright win rate, left minus right</td>
+<td align="right"><strong>-0.17 percentage points</strong></td>
+</tr>
+<tr>
+<td>95% confidence interval</td>
+<td align="right">-1.27 to +0.93 points</td>
+</tr>
+<tr>
+<td>Clustered standard error</td>
+<td align="right">0.56 points</td>
+</tr>
+<tr>
+<td>Two-sided p-value</td>
+<td align="right">0.760</td>
+</tr>
+<tr>
+<td>Recorded votes</td>
+<td align="right">25,547</td>
+</tr>
+</tbody>
+</table>
+<p><em>Table 1. Each observation is one vote. The regression uses 25,547 votes from weeks when the same pair appeared in both orders.</em></p>
+<blockquote>
+<p>For every 1,000 votes, the estimate amounts to about <strong>2 fewer wins on the left</strong>. The interval is compatible with about 13 fewer to 9 more wins. A small advantage for either side remains possible.</p>
+</blockquote>
+<p><strong>Hypotheses.</strong> Our two-sided test compared no difference in win rates (H₀) with a difference in either direction (H₁). At the 5% significance level, we could not reject H₀.</p>
+<p><strong>Model.</strong> Our linear probability regression gives each pair its own baseline win rate each week (pair-by-week fixed effects). To account for repeated voting, we clustered standard errors by 10,556 anonymized judge groups. A group can include more than one person.</p>
+<h2>Does the conclusion hold up?</h2>
+<p>We repeated the analysis 2,000 times. Each time, we randomly drew judge groups with replacement, keeping each group’s votes together. This bootstrap gave a 95% interval of <strong>-1.25 to +0.89 points</strong>, which also includes zero.</p>
+<p>All 8 other checks gave intervals that included zero. For example, requiring at least 20 appearances on each side per pair and week gave +0.60 points, with a wider interval of -0.85 to +2.05 points. With fewer votes, we had less precision.</p>
+<details>
+<summary>See all 8 follow-up comparisons</summary>
+<table>
+<thead>
+<tr>
+<th>Check (votes)</th>
+<th align="right">Gap</th>
+<th align="right">95% interval</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Group uncertainty by judge and prompt (25,547)</td>
+<td align="right">-0.17</td>
+<td align="right">-1.27 to +0.93</td>
+</tr>
+<tr>
+<td>Keep first vote per prompt (20,597)</td>
+<td align="right">-0.29</td>
+<td align="right">-1.51 to +0.92</td>
+</tr>
+<tr>
+<td>Drop all repeated prompts (18,283)</td>
+<td align="right">-0.54</td>
+<td align="right">-1.83 to +0.75</td>
+</tr>
+<tr>
+<td>At least 20 votes per side (14,120)</td>
+<td align="right">+0.60</td>
+<td align="right">-0.85 to +2.05</td>
+</tr>
+<tr>
+<td>Match by day (22,667)</td>
+<td align="right">-0.06</td>
+<td align="right">-1.25 to +1.13</td>
+</tr>
+<tr>
+<td>Track the other model (25,547)</td>
+<td align="right">-0.28</td>
+<td align="right">-1.40 to +0.84</td>
+</tr>
+<tr>
+<td>Before June 5 (21,665)</td>
+<td align="right">-0.03</td>
+<td align="right">-1.20 to +1.15</td>
+</tr>
+<tr>
+<td>June 12 onward (2,413)</td>
+<td align="right">-2.34</td>
+<td align="right">-6.13 to +1.45</td>
+</tr>
+</tbody>
+</table>
+<p><em>Table 2. Gaps and intervals are in percentage points. The first row changes how we calculate uncertainty. The next rows change the sample, time window or model we track. The final two rows exclude the week the sampling code changed. The smaller June sample leaves a wide range of possible differences.</em></p>
+</details>
+<h2>What could still bias the comparison?</h2>
+<p>To conclude that position caused a change, we would have to assume that, within each pair and week, the side a model got was unrelated to how likely it was to win in either position. We would also need the decision to vote or continue chatting to leave the two sides comparable.</p>
+<ul>
+<li><strong>Who votes.</strong> A user might keep chatting or leave without voting. If position influences that choice, the single-turn votes we see can give a misleading picture of all visitors.</li>
+<li><strong>How positions were assigned.</strong> The <a href="https://github.com/lm-sys/FastChat/blob/ff9d8d2dddfe43f835d33b4523eda6173f1fd815/fastchat/serve/monitor/clean_battle_data.py#L90-L188">release code</a> maps Model A to the left and B to the right. The <a href="https://github.com/lm-sys/FastChat/commit/833d65032a715240a3978f4a8f08e7a496c83cb1">sampling code changed in June</a>. We cannot verify the version used for every battle or the layout on each device.</li>
+<li><strong>What people read.</strong> The voters saw different prompts and replies. The dataset cannot tell us which reply they read first. Results from these 2023 votes may differ on other platforms or with newer models.</li>
+</ul>
+<h2>How to test position more directly</h2>
+<p>These votes cannot establish that moving a reply changes who wins. Reading the left reply first might matter little when one answer is much better. A platform could show the <strong>same question and the same two replies</strong> to different voters, randomly swapping sides. Keep display timing fixed, record the actual screen layout and track skipped votes. This would help separate position from answer quality and the decision to vote.</p>
+
+<footer>
+<h2>Data, code and team</h2>
+<p><a href="https://github.com/ariel54467/pba-project-group-3">View the project and all R code on GitHub</a> · <a href="https://huggingface.co/datasets/lmsys/chatbot_arena_conversations">Original dataset</a> · <a href="https://arxiv.org/abs/2306.05685">Zheng et al. (2023)</a></p>
+<p>These summaries come from the <a href="https://www.lmsys.org/blog/2023-07-20-dataset/">LMSYS release</a>. The repository explains how to obtain the data, check the sample and regenerate the article.</p>
+<ul>
+<li>Ariel Arella Sugandik 何玉屏 / 112006269</li>
+<li>Malvin Julius 陳金富 / 112006270</li>
+<li>William Tanujaya 陳德偉 / 112006402</li>
+<li>Jonathan Neville 曹德榮 / 113006440</li>
+<li>Roderick Rudiyanto 李偉權 / 112006462</li>
+</ul>
+<p><strong>AI assistance.</strong> OpenAI Codex drafted the article text, generated the chart and tables from the R analysis, and wrote the article renderer and bootstrap check.</p>
+
+</footer></main></article></body></html>
